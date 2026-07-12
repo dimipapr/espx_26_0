@@ -1,4 +1,4 @@
-.PHONY: build run clean test matlab-test-approx benchmark benchmark-generate
+.PHONY: build run clean test matlab-test-exact matlab-test-approx benchmark benchmark-generate
 
 build/CMakeCache.txt:
 	CC=gcc cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -21,6 +21,10 @@ test: build
 matlab-test-approx: build
 	OPENBLAS_NUM_THREADS=1 \
 	matlab -batch "run('matlab/test_approx_quality.m')"
+
+matlab-test-exact: build
+	OPENBLAS_NUM_THREADS=1 \
+	matlab -batch "run('matlab/test_random.m')"
 
 build/benchmark/benchmark_input.mat:
 	matlab -batch "run('matlab/generate_benchmark.m')"

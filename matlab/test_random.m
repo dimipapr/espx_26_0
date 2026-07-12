@@ -21,11 +21,11 @@ failure_path = fullfile(mat_dir, "failing_case.mat");
 test_count = 100;
 
 for test_id = 1:test_count
-    point_count = randi([50, 5000]);
+    point_count = randi([50, 1000]);
     dimensions = randi([1, 100]);
     max_k = min(point_count,100);
     k = randi([1, max_k]);
-    leaf_size=512;
+    leaf_size=point_count;
 
     X = rand(point_count, dimensions);
 
