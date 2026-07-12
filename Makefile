@@ -1,13 +1,19 @@
 .PHONY: build run clean test matlab-test-approx benchmark benchmark-generate
 
 build/CMakeCache.txt:
-	CC=gcc cmake -S . -B build
+	CC=gcc cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
 build: build/CMakeCache.txt
 	cmake --build build
 
-run: build
-	./build/knn_app
+run: build build/benchmark/benchmark_input.mat
+	OPENBLAS_NUM_THREADS=1 \
+	./build/knn_app \
+		build/benchmark/benchmark_input.mat \
+		build/benchmark/run_output.mat \
+		1
+
+benchmark-generate: build/benchmark/benchmark_input.mat
 
 test: build
 	ctest --test-dir build --output-on-failure
@@ -19,7 +25,7 @@ matlab-test-approx: build
 build/benchmark/benchmark_input.mat:
 	matlab -batch "run('matlab/generate_benchmark.m')"
 
-benchmark: build build/benchmark/benchmark_input.mat
+benchmark: build benchmark-generate
 	matlab -batch "run('matlab/benchmark_parallel.m')"
 
 clean:

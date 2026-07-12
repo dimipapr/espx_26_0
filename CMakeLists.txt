@@ -39,8 +39,6 @@ target_compile_options(knn PRIVATE
     -Wconversion
     -Wuninitialized
     -Wmaybe-uninitialized
-    -Og
-    -g
 )
 
 target_compile_definitions( knn PRIVATE
