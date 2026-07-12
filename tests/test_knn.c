@@ -11,7 +11,7 @@ static int almost_equal(double a, double b)
     return fabs(a - b) <= tolerance;
 }
 
-int main(void)
+static int test_exact_leaf(void)
 {
     const double points[] = {
         0.0, 0.0,
@@ -82,6 +82,105 @@ int main(void)
 
             return EXIT_FAILURE;
         }
+    }
+
+    return 0;
+}
+
+static int test_large_k_with_small_leaf(void){
+    const double points[] = {
+        0.0,
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0,
+        7.0,
+        8.0,
+        9.0
+    };
+
+    const size_t point_count = 10;
+    const size_t dimensions = 1;
+    const size_t k = 6;
+    const size_t leaf_size = 2;
+
+    size_t actual_indices[point_count * k];
+    double actual_distances[point_count * k];
+
+    if (knn_search(
+        points,
+        point_count,
+        dimensions,
+        k,
+        leaf_size,
+        actual_indices,
+        actual_distances
+    ) !=0 ){
+        fprintf(
+            stderr,
+            "large-k test: knnsearch returned an error\n"
+        );
+        return -1;
+    }
+
+    for (size_t point=0; point< point_count; ++point){
+        const size_t row_start = point*k;
+
+        if (actual_indices[row_start] != point){
+            fprintf(
+                stderr,
+                "large-k test: point %zu is not its own first neighbor.\n",
+                point
+            );
+            return -1;
+        }
+        if (!almost_equal(actual_distances[row_start], 0.0)){
+            fprintf(
+                stderr,
+                "large-k test: self-distance for point %zu is not zero\n",
+                point
+            );
+            return -1;
+        }
+
+        for (size_t rank = 1; rank<k;++rank){
+            const size_t position = row_start + rank;
+
+            if (actual_distances[position] < actual_distances[position-1]){
+                fprintf(
+                    stderr,
+                    "large-k test: distances are not sorted for point %zu\n",
+                    point
+                );
+                return -1;
+            }
+        }
+
+        for (size_t first = 0; first < k ; ++first){
+            for (size_t second = first+1; second<k; ++second){
+                if (actual_indices[row_start + first] == actual_indices[row_start + second]){
+                    fprintf(
+                        stderr,
+                        "large-k test: duplicate neighbor for point %zu\n",
+                        point
+                    );
+                    return -1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+int main(void){
+    if (test_exact_leaf() != 0){
+        return EXIT_FAILURE;
+    }
+
+    if (test_large_k_with_small_leaf() != 0){
+        return EXIT_FAILURE;
     }
 
     puts("test_knn passed");
