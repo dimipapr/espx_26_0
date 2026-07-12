@@ -64,10 +64,22 @@ static int read_points(
         return -1;
     }
 
+    size_t value_count = 0;
+
+    if (checked_multiply_size(
+            *out_point_count,
+            *out_dimensions,
+            &value_count
+        ) != 0 ||
+        value_count > SIZE_MAX / sizeof **out_points) {
+
+        fprintf(stderr, "'points' matrix is too large\n");
+        Mat_VarFree(points_var);
+        return -1;
+    }
+
     *out_points = malloc(
-        (*out_point_count) *
-        (*out_dimensions) *
-        sizeof **out_points
+        value_count * sizeof **out_points
     );
 
     if (*out_points == NULL) {
@@ -75,9 +87,6 @@ static int read_points(
         Mat_VarFree(points_var);
         return -1;
     }
-
-    const size_t value_count =
-        (*out_point_count) * (*out_dimensions);
 
     const double *source = points_var->data;
 
