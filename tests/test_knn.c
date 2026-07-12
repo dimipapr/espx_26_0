@@ -174,12 +174,110 @@ static int test_large_k_with_small_leaf(void){
     return 0;
 }
 
+static int test_serial_matches_pthreads(void)
+{
+    const double points[] = {
+        0.0, 0.0,
+        1.0, 0.2,
+        2.0, 0.1,
+        3.0, 0.4,
+        4.0, 0.0,
+        5.0, 0.3,
+        6.0, 0.2,
+        7.0, 0.1,
+        8.0, 0.4,
+        9.0, 0.0,
+        10.0, 0.3,
+        11.0, 0.2
+    };
+
+    const size_t point_count = 12;
+    const size_t dimensions = 2;
+    const size_t k = 3;
+    const size_t leaf_size = 4;
+    const size_t thread_count = 4;
+
+    size_t serial_indices[point_count * k];
+    double serial_distances[point_count * k];
+
+    size_t parallel_indices[point_count * k];
+    double parallel_distances[point_count * k];
+
+    if (knn_search(
+            points,
+            point_count,
+            dimensions,
+            k,
+            leaf_size,
+            serial_indices,
+            serial_distances
+        ) != 0) {
+        fprintf(
+            stderr,
+            "parallel test: serial knn_search returned an error\n"
+        );
+        return -1;
+    }
+
+    if (knn_search_pthreads(
+            points,
+            point_count,
+            dimensions,
+            k,
+            leaf_size,
+            thread_count,
+            parallel_indices,
+            parallel_distances
+        ) != 0) {
+        fprintf(
+            stderr,
+            "parallel test: knn_search_pthreads returned an error\n"
+        );
+        return -1;
+    }
+
+    for (size_t position = 0;
+         position < point_count * k;
+         ++position) {
+
+        if (serial_indices[position] !=
+            parallel_indices[position]) {
+
+            fprintf(
+                stderr,
+                "parallel test: index mismatch at position %zu\n",
+                position
+            );
+            return -1;
+        }
+
+        if (!almost_equal(
+                serial_distances[position],
+                parallel_distances[position]
+            )) {
+
+            fprintf(
+                stderr,
+                "parallel test: distance mismatch at position %zu\n",
+                position
+            );
+            return -1;
+        }
+    }
+
+    return 0;
+}
+
 int main(void){
     if (test_exact_leaf() != 0){
         return EXIT_FAILURE;
     }
 
     if (test_large_k_with_small_leaf() != 0){
+        return EXIT_FAILURE;
+    }
+
+    if (test_serial_matches_pthreads() != 0){
         return EXIT_FAILURE;
     }
 
