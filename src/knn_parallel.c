@@ -136,7 +136,7 @@ static int approximate_knn_recursive_parallel(
     const size_t effective_leaf_size =
         leaf_size > k ? leaf_size : k;
 
-    if (subset_count <= effective_leaf_size) {
+    if (subset_count <= effective_leaf_size || subset_count/2 < k) {
         return solve_leaf(
             points,
             dimensions,

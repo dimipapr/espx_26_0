@@ -84,6 +84,18 @@ static void quickselect(
     }
 }
 
+static int candidate_precedes(
+    double candidate_distance,
+    size_t candidate_index,
+    double existing_distance,
+    size_t existing_index
+){
+    if (candidate_distance < existing_distance) return 1;
+    if (candidate_distance > existing_distance) return 0;
+
+    return candidate_index < existing_index;
+}
+
 static void insert_neighbor_candidate(
     size_t candidate_index,
     double candidate_distance,
@@ -104,14 +116,24 @@ static void insert_neighbor_candidate(
     /*
      * The candidate is not better than the current worst neighbor.
      */
-    if (candidate_distance >= neighbor_distances[k - 1]) {
+    if (!candidate_precedes(
+        candidate_distance,
+        candidate_index,
+        neighbor_distances[k-1],
+        neighbor_indices[k-1]
+    )){
         return;
     }
 
     size_t position = k - 1;
 
-    while (position > 0 &&
-           candidate_distance < neighbor_distances[position - 1]) {
+    while(position > 0 &&
+        candidate_precedes(
+            candidate_distance,
+            candidate_index,
+            neighbor_distances[position-1],
+            neighbor_indices[position-1]
+        )){
 
         neighbor_distances[position] =
             neighbor_distances[position - 1];
@@ -620,7 +642,7 @@ static int approximate_knn_recursive(
     /*
      * Base case: solve this leaf exactly.
      */
-    if (subset_count <= effective_leaf_size) {
+    if (subset_count <= effective_leaf_size || subset_count/2 < k) {
         size_t *local_indices =
             malloc(
                 subset_count *
