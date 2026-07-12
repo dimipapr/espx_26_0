@@ -6,6 +6,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+
+static int checked_multiply_size(
+    size_t left,
+    size_t right,
+    size_t *out_result
+){
+    if (out_result == NULL)return -1;
+
+    if (left != 0 && right > SIZE_MAX /left)return -1;
+    *out_result = left*right;
+    return 0;
+}
+
 static int read_points(
     mat_t *mat_file,
     double **out_points,
@@ -401,11 +414,23 @@ int main(int argc, char **argv)
         k
     );
     
+    size_t output_count = 0;
+
+    if (checked_multiply_size(
+            point_count,
+            k,
+            &output_count
+        ) != 0) {
+        fprintf(stderr, "Output size is too large\n");
+        free(points);
+        return EXIT_FAILURE;
+    }
+
     size_t *neighbor_indices =
-        malloc(point_count * k * sizeof *neighbor_indices);
+        malloc(output_count * sizeof (*neighbor_indices));
 
     double *neighbor_distances =
-        malloc(point_count * k * sizeof *neighbor_distances);
+        malloc(output_count * sizeof (*neighbor_distances));
 
     if (neighbor_indices == NULL || neighbor_distances == NULL) {
         fprintf(stderr, "Failed to allocate output buffers\n");
